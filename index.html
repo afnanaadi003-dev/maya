@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maya | Fishing Games Lobby</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            bgDeep: '#0b0e14',
+            bgCard: '#141923',
+            bgElevated: '#1c2331',
+            gold: '#f5b014',
+            goldBright: '#ffcc00',
+            emeraldAccent: '#10b981',
+          },
+          boxShadow: {
+            'gold-glow': '0 0 20px rgba(245, 176, 20, 0.25)',
+            'card-hover': '0 12px 30px -10px rgba(245, 176, 20, 0.35)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbars for horizontal nav & chat */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    body {
+      background-color: #0b0e14;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Subtle animated shimmer on CTA buttons */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .btn-gold-shimmer {
+      background: linear-gradient(110deg, #f5b014 25%, #ffd94a 50%, #f5b014 75%);
+      background-size: 200% 100%;
+      transition: all 0.25s ease;
+    }
+    .btn-gold-shimmer:hover {
+      animation: shimmer 2s infinite linear;
+      box-shadow: 0 0 18px rgba(245, 176, 20, 0.45);
+    }
+
+    /* Card hover zoom & glow */
+    .game-card {
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .game-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(245, 176, 20, 0.7);
+      box-shadow: 0 12px 28px -8px rgba(245, 176, 20, 0.28);
+    }
+    .game-card:hover .artwork-zoom {
+      transform: scale(1.07);
+    }
+    .artwork-zoom {
+      transition: transform 0.4s ease;
+    }
+
+    /* Glassmorphism modal backdrop */
+    .glass-backdrop {
+      background: rgba(6, 9, 14, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    /* Subtle pulse for live indicator */
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.2); }
+    }
+    .pulse-dot {
+      animation: pulseDot 1.8s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-20 md:pb-0">
+
+  <!-- 1. Top App Download Banner (Dismissible) -->
+  <div id="appBanner" class="bg-gradient-to-r from-[#1c2331] via-[#262010] to-[#1c2331] border-b border-gold/30 px-3 py-2 text-xs sm:text-sm transition-all">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="closeBannerBtn" aria-label="Dismiss banner" class="text-slate-400 hover:text-white p-1 rounded-full hover:bg-white/10 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+        <div class="truncate">
+          <span class="font-semibold text-white">Download our APP Version now!</span>
+          <span class="hidden sm:inline text-slate-300 ml-1">Faster gameplay, instant bonuses &amp; exclusive rewards.</span>
+        </div>
+      </div>
+      <button onclick="openToast('Starting JAYA9 App download preview (UI demo)...')" class="btn-gold-shimmer text-bgDeep font-bold text-xs px-4 py-1.5 rounded-full shrink-0 tracking-wide">
+        DOWNLOAD
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. Header / Top Navbar -->
+  <header class="bg-[#0e131c]/95 backdrop-blur-md border-b border-white/10 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Left: Mobile Menu + Brand -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="mobileMenuBtn" aria-label="Open menu" class="lg:hidden p-2 rounded-lg text-slate-200 hover:bg-white/10 transition">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+
+        <a href="#top" class="flex items-center gap-2 group">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-goldBright via-gold to-amber-700 flex items-center justify-center font-black text-bgDeep text-lg shadow-gold-glow">
+            J9
+          </div>
+          <div class="flex flex-col leading-none">
+            <span class="text-xl font-black tracking-tight text-white group-hover:text-goldBright transition">JAYA<span class="text-gold">9</span></span>
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 rounded px-1.5 py-0.5 mt-0.5 w-fit">
+              Cricket Exchange
+            </span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Currency / Language Pill -->
+        <button onclick="openToast('Region set to ৳ BDT | English')" class="hidden sm:flex items-center gap-1.5 bg-bgElevated hover:bg-[#252f42] border border-white/10 rounded-full px-3 py-1.5 text-xs font-medium text-slate-200 transition">
+          <span class="text-emerald-400 font-bold">৳ BDT</span>
+          <span class="text-slate-500">|</span>
+          <span>English</span>
+          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+
+        <!-- Login & Register -->
+        <button onclick="openAuthModal('login')" class="px-3.5 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold border border-gold/60 text-gold hover:bg-gold/10 transition">
+          Login
+        </button>
+        <button onclick="openAuthModal('register')" class="btn-gold-shimmer px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold text-bgDeep shadow">
+          Register
+        </button>
+      </div>
+    </div>
+
+    <!-- 3. Main Navigation Bar -->
+    <nav class="bg-bgCard border-t border-white/5">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 overflow-x-auto no-scrollbar">
+        <ul id="mainNavLinks" class="flex items-center gap-1 sm:gap-2 py-2 whitespace-nowrap text-xs sm:text-sm font-semibold">
+          <li><a href="#" class="nav-item px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition block">Home</a></li>
+          <li><a href="#" class="nav-item px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition block">Cricket</a></li>
+          <li><a href="#" class="nav-item px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition block">Live Casino</a></li>
+          <li><a href="#" class="nav-item px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition block">Slot Games</a></li>
+          <li><a href="#" class="nav-item px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition block">Table Games</a></li>
+          <li><a href="#" class="nav-item px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition block">Sports</a></li>
+          <li>
+            <a href="#" class="nav-item px-3.5 py-2 rounded-lg bg-gold/15 text-goldBright border border-gold/50 shadow-[0_0_12px_rgba(245,176,20,0.2)] flex items-center gap-1.5">
+              <span>🎣</span> Fishing
+            </a>
+          </li>
+          <li><a href="#" class="nav-item px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition block">Crash</a></li>
+          <li><a href="#" class="nav-item px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition block">Promotion</a></li>
+          <li><a href="#" class="nav-item px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition block">Referral</a></li>
+          <li>
+            <a href="#" class="nav-item px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition flex items-center gap-1.5">
+              Jaya Rank
+              <span class="bg-gradient-to-r from-emerald-500 to-teal-400 text-bgDeep text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wide">NEW</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main id="top" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-8">
+
+    <!-- 4. Page Header & Filter Bar -->
+    <section class="mb-6 sm:mb-8">
+      <!-- Title & Live Stats Banner -->
+      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#141923] via-[#182235] to-[#0f172a] border border-white/10 p-5 sm:p-7 mb-6">
+        <div class="absolute -right-10 -top-10 w-56 h-56 rounded-full bg-gold/10 blur-3xl pointer-events-none"></div>
+        <div class="absolute right-24 -bottom-12 w-48 h-48 rounded-full bg-blue-500/10 blur-3xl pointer-events-none"></div>
+        <div class="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-blue-500 via-cyan-500 to-teal-400 flex items-center justify-center shadow-lg shrink-0">
+              <!-- Fish Icon SVG -->
+              <svg class="w-7 h-7 sm:w-8 sm:h-8 text-white" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 6c-3.87 0-7.24 2.13-9 5.29L1 10v4l2-1.29C4.76 15.87 8.13 18 12 18c4.41 0 8.21-2.55 10-6.25-.02-.04-.02-.08-.04-.12C20.17 8.26 16.38 6 12 6zm3.5 7a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/>
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-2">
+                Fishing
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-gold/15 text-goldBright border border-gold/40">20 Games</span>
+              </h1>
+              <p class="text-xs sm:text-sm text-slate-400 mt-1">Arcade ocean shooters, mega jackpots &amp; multiplayer boss battles from JILI, TITO &amp; SPG.</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 text-xs">
+            <div class="flex items-center gap-2 bg-bgDeep/70 border border-white/10 rounded-xl px-3.5 py-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+              <span class="text-slate-300">Live Lobby</span>
+            </div>
+            <div class="bg-bgDeep/70 border border-white/10 rounded-xl px-3.5 py-2">
+              <span class="text-slate-400">RTP up to</span>
+              <span class="text-goldBright font-bold ml-1">97.2%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Tabs & Search Bar -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-bgCard border border-white/10 rounded-2xl p-3 sm:p-4">
+        <!-- Provider Filter Pills -->
+        <div id="providerFilters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0">
+          <button data-provider="All" class="provider-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap bg-gold text-bgDeep shadow-gold-glow">
+            All
+          </button>
+          <button data-provider="JILI" class="provider-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-bgElevated text-slate-300 hover:text-white hover:bg-white/10 border border-white/5">
+            JILI
+          </button>
+          <button data-provider="TITO" class="provider-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-bgElevated text-slate-300 hover:text-white hover:bg-white/10 border border-white/5">
+            TITO
+          </button>
+          <button data-provider="SPG" class="provider-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-bgElevated text-slate-300 hover:text-white hover:bg-white/10 border border-white/5">
+            SPG
+          </button>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative w-full md:w-72">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1 0 5.65 5.65a7.5 7.5 0 0 0 11 11z"/>
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search games..."
+            class="w-full bg-bgDeep border border-white/10 focus:border-gold/70 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition"
+          />
+          <button id="clearSearchBtn" aria-label="Clear search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Responsive Game Grid -->
+    <section>
+      <div class="flex items-center justify-between mb-4 text-xs sm:text-sm text-slate-400">
+        <span id="resultsCount">Showing 1–10 of 20 games</span>
+        <span class="hidden sm:inline">Hover or tap any game to play</span>
+      </div>
+
+      <div id="gameGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5">
+        <!-- Dynamically rendered by JavaScript -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden text-center py-16 bg-bgCard border border-white/10 rounded-2xl">
+        <div class="text-4xl mb-3">🐟</div>
+        <h3 class="text-lg font-bold text-white mb-1">No fishing games found</h3>
+        <p class="text-sm text-slate-400 mb-4">Try clearing your search or switching the provider filter.</p>
+        <button onclick="resetFilters()" class="btn-gold-shimmer px-5 py-2 rounded-full text-sm font-bold text-bgDeep">
+          Reset Filters
+        </button>
+      </div>
+    </section>
+
+    <!-- 6. Pagination -->
+    <nav id="paginationWrap" aria-label="Pagination" class="mt-8 sm:mt-10 flex items-center justify-center gap-2">
+      <!-- Dynamically rendered by JavaScript -->
+    </nav>
+
+  </main>
+
+  <!-- 7. Footer -->
+  <footer class="bg-[#090c11] border-t border-white/10 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-8 border-b border-white/10">
+        <!-- Payment Methods -->
+        <div>
+          <h4 class="text-sm font-bold text-white uppercase tracking-wider mb-4">Payment Methods</h4>
+          <div class="flex flex-wrap gap-2">
+            <span class="px-3 py-1.5 rounded-lg bg-[#e2136e]/15 border border-[#e2136e]/40 text-[#ff6ea9] text-xs font-bold">bKash</span>
+            <span class="px-3 py-1.5 rounded-lg bg-[#f7941d]/15 border border-[#f7941d]/40 text-[#ffb85c] text-xs font-bold">Nagad</span>
+            <span class="px-3 py-1.5 rounded-lg bg-[#8c3494]/20 border border-[#8c3494]/50 text-[#d88be0] text-xs font-bold">Rocket</span>
+            <span class="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold">USDT</span>
+            <span class="px-3 py-1.5 rounded-lg bg-blue-500/15 border border-blue-500/40 text-blue-300 text-xs font-bold">Bank Transfer</span>
+          </div>
+        </div>
+
+        <!-- Customer Support -->
+        <div>
+          <h4 class="text-sm font-bold text-white uppercase tracking-wider mb-4">Customer Support</h4>
+          <p class="text-xs text-slate-400 mb-3 leading-relaxed">Our 24/7 multilingual support team is always here to help you with deposits, withdrawals, and gameplay.</p>
+          <button onclick="toggleChatWidget(true)" class="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-bgDeep font-bold text-xs px-4 py-2 rounded-full transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+            </svg>
+            Chat Now
+          </button>
+        </div>
+
+        <!-- Certifications -->
+        <div>
+          <h4 class="text-sm font-bold text-white uppercase tracking-wider mb-4">Certifications</h4>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <div class="px-3 py-2 rounded-lg bg-bgElevated border border-white/10 text-slate-300 font-semibold flex items-center gap-1.5">
+              <span class="text-gold">🛡️</span> GLI Verified
+            </div>
+            <div class="px-3 py-2 rounded-lg bg-bgElevated border border-white/10 text-slate-300 font-semibold flex items-center gap-1.5">
+              <span class="text-emerald-400">✔</span> iTech Labs
+            </div>
+            <div class="px-3 py-2 rounded-lg bg-bgElevated border border-white/10 text-slate-300 font-semibold flex items-center gap-1.5">
+              <span class="text-rose-400">18+</span> Responsible
+            </div>
+          </div>
+        </div>
+
+        <!-- Community & Follow Us -->
+        <div>
+          <h4 class="text-sm font-bold text-white uppercase tracking-wider mb-4">Community &amp; Follow Us</h4>
+          <div class="flex flex-wrap gap-2 mb-4">
+            <a href="#" onclick="event.preventDefault(); openToast('Facebook community link (demo)')" aria-label="Facebook" class="w-9 h-9 rounded-lg bg-bgElevated hover:bg-blue-600/30 border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>
+            </a>
+            <a href="#" onclick="event.preventDefault(); openToast('Telegram channel link (demo)')" aria-label="Telegram" class="w-9 h-9 rounded-lg bg-bgElevated hover:bg-sky-500/30 border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+            </a>
+            <a href="#" onclick="event.preventDefault(); openToast('YouTube channel link (demo)')" aria-label="YouTube" class="w-9 h-9 rounded-lg bg-bgElevated hover:bg-red-500/30 border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+            </a>
+            <a href="#" onclick="event.preventDefault(); openToast('Instagram profile link (demo)')" aria-label="Instagram" class="w-9 h-9 rounded-lg bg-bgElevated hover:bg-pink-500/30 border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+            </a>
+          </div>
+          <p class="text-xs text-slate-400">Community Websites: <span class="text-slate-300">JAYA9 Club · JAYA9 VIP</span></p>
+        </div>
+      </div>
+
+      <!-- Bottom Links & Copyright -->
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <div class="flex flex-wrap items-center justify-center gap-4">
+          <a href="#" onclick="event.preventDefault(); openToast('Responsible Gaming Policy (demo)')" class="hover:text-gold transition">Responsible Gaming</a>
+          <span class="text-slate-600">|</span>
+          <a href="#" onclick="event.preventDefault(); openToast('Terms & Conditions (demo)')" class="hover:text-gold transition">Terms &amp; Conditions</a>
+          <span class="text-slate-600">|</span>
+          <a href="#" onclick="event.preventDefault(); openToast('About JAYA9 (demo)')" class="hover:text-gold transition">About Us</a>
+        </div>
+        <p>© 2026 JAYA9. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Slide-Out Navigation Drawer -->
+  <div id="mobileDrawer" class="fixed inset-0 z-50 hidden">
+    <div id="drawerBackdrop" class="glass-backdrop absolute inset-0"></div>
+    <aside class="relative w-72 max-w-[85vw] h-full bg-bgCard border-r border-white/10 flex flex-col shadow-2xl">
+      <div class="p-4 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-goldBright to-amber-600 flex items-center justify-center font-black text-bgDeep">J9</div>
+          <span class="text-lg font-black text-white">JAYA<span class="text-gold">9</span></span>
+        </div>
+        <button id="closeDrawerBtn" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-3 space-y-1 text-sm font-medium">
+        <a href="#" onclick="closeDrawer()" class="block px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white">🏠 Home</a>
+        <a href="#" onclick="closeDrawer()" class="block px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white">🏏 Cricket</a>
+        <a href="#" onclick="closeDrawer()" class="block px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white">🎲 Live Casino</a>
+        <a href="#" onclick="closeDrawer()" class="block px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white">🎰 Slot Games</a>
+        <a href="#" onclick="closeDrawer()" class="block px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white">🃏 Table Games</a>
+        <a href="#" onclick="closeDrawer()" class="block px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white">⚽ Sports</a>
+        <a href="#" onclick="closeDrawer()" class="block px-3 py-2.5 rounded-xl bg-gold/15 text-goldBright border border-gold/40">🎣 Fishing</a>
+        <a href="#" onclick="closeDrawer()" class="block px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white">🚀 Crash</a>
+        <a href="#" onclick="closeDrawer()" class="block px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white">🎁 Promotion</a>
+        <a href="#" onclick="closeDrawer()" class="block px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white">🤝 Referral</a>
+        <a href="#" onclick="closeDrawer()" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white">
+          <span>🏆 Jaya Rank</span>
+          <span class="bg-emerald-500 text-bgDeep text-[10px] font-black px-1.5 py-0.5 rounded">NEW</span>
+        </a>
+      </div>
+      <div class="p-4 border-t border-white/10 grid grid-cols-2 gap-2">
+        <button onclick="closeDrawer(); openAuthModal('login')" class="py-2.5 rounded-xl border border-gold/60 text-gold text-xs font-bold">Login</button>
+        <button onclick="closeDrawer(); openAuthModal('register')" class="py-2.5 rounded-xl btn-gold-shimmer text-bgDeep text-xs font-bold">Register</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Sticky Bottom Mobile Action Bar -->
+  <div class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0e131c]/95 backdrop-blur-md border-t border-white/10 px-2 py-2">
+    <div class="grid grid-cols-4 gap-1 text-[11px] font-semibold">
+      <a href="#top" class="flex flex-col items-center gap-1 py-1 text-slate-300 hover:text-gold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span>Home</span>
+      </a>
+      <button onclick="openToast('Promotions page preview (demo)')" class="flex flex-col items-center gap-1 py-1 text-slate-300 hover:text-gold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>
+        <span>Promotion</span>
+      </button>
+      <button onclick="openAuthModal('login')" class="flex flex-col items-center gap-1 py-1 text-gold hover:text-goldBright">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+        <span>Login</span>
+      </button>
+      <button onclick="openAuthModal('register')" class="flex flex-col items-center gap-1 py-1 bg-gold text-bgDeep rounded-xl font-bold shadow">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+        <span>Register</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 8. Floating Live Chat Support Button & Widget -->
+  <div class="fixed bottom-20 md:bottom-6 right-4 z-40 flex flex-col items-end gap-3">
+    <!-- Chat Widget -->
+    <div id="chatWidget" class="hidden w-80 max-w-[calc(100vw-2rem)] bg-bgCard border border-white/15 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-gradient-to-r from-[#1c2331] to-[#132a24] p-3.5 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300 text-sm">
+            💬
+          </div>
+          <div>
+            <div class="text-sm font-bold text-white leading-tight">Live Chat Support</div>
+            <div class="text-[11px] text-emerald-400 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span> Online 24/7
+            </div>
+          </div>
+        </div>
+        <button onclick="toggleChatWidget(false)" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div id="chatMessages" class="h-60 overflow-y-auto p-3 space-y-2.5 text-xs">
+        <div class="bg-bgElevated border border-white/5 rounded-xl rounded-tl-sm p-2.5 text-slate-200 max-w-[85%]">
+          Hi there! Welcome to <strong class="text-gold">JAYA9 Fishing</strong> support. How can we help you today?
+        </div>
+      </div>
+      <form id="chatForm" class="p-2.5 border-t border-white/10 flex items-center gap-2 bg-bgDeep">
+        <input id="chatInput" type="text" placeholder="Type a message..." class="flex-1 bg-bgElevated border border-white/10 focus:border-emerald-400/60 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-400 outline-none" />
+        <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-bgDeep font-bold text-xs px-3 py-2 rounded-xl transition">
+          Send
+        </button>
+      </form>
+    </div>
+
+    <!-- Floating Toggle Button -->
+    <button onclick="toggleChatWidget()" aria-label="Live Chat Support" class="group flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-bgDeep font-bold px-4 py-3 rounded-full shadow-lg shadow-emerald-500/30 transition transform hover:scale-105">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+      </svg>
+      <span class="hidden sm:inline text-xs tracking-wide">Live Support</span>
+    </button>
+  </div>
+
+  <!-- Auth Modal (Login / Register UI Demo) -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeAuthModal()" class="glass-backdrop absolute inset-0"></div>
+    <div class="relative w-full max-w-md bg-bgCard/95 border border-white/15 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="p-5 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <button id="tabLogin" onclick="switchAuthTab('login')" class="px-4 py-1.5 rounded-lg text-sm font-bold bg-gold text-bgDeep transition">Login</button>
+          <button id="tabRegister" onclick="switchAuthTab('register')" class="px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition">Register</button>
+        </div>
+        <button onclick="closeAuthModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="authForm" class="p-6 space-y-4">
+        <p class="text-xs text-slate-400 bg-bgDeep border border-white/10 rounded-lg p-2.5">
+          UI Demo Notice: This modal is a front-end preview only and does not submit or store real credentials.
+        </p>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Username</label>
+          <input type="text" required placeholder="Enter username" class="w-full bg-bgDeep border border-white/10 focus:border-gold/70 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none" />
+        </div>
+        <div id="registerPhoneWrap" class="hidden">
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Phone Number (BDT)</label>
+          <input type="tel" placeholder="+880 1XXX-XXXXXX" class="w-full bg-bgDeep border border-white/10 focus:border-gold/70 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Password</label>
+          <input type="password" required placeholder="Enter password" class="w-full bg-bgDeep border border-white/10 focus:border-gold/70 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none" />
+        </div>
+        <button id="authSubmitBtn" type="submit" class="w-full btn-gold-shimmer text-bgDeep font-bold py-3 rounded-xl text-sm shadow">
+          Login Now
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Play Now Modal -->
+  <div id="playModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closePlayModal()" class="glass-backdrop absolute inset-0"></div>
+    <div class="relative w-full max-w-md bg-bgCard border border-gold/40 rounded-2xl shadow-2xl overflow-hidden">
+      <button onclick="closePlayModal()" aria-label="Close" class="absolute top-3 right-3 z-10 p-1.5 rounded-full bg-black/50 text-white hover:bg-black/80 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+      <div id="playModalArt" class="h-48 w-full relative overflow-hidden"></div>
+      <div class="p-6 text-center">
+        <span id="playModalProvider" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-gold/15 text-goldBright border border-gold/40 mb-2">JILI</span>
+        <h3 id="playModalTitle" class="text-xl font-extrabold text-white mb-2">Game Title</h3>
+        <p class="text-xs text-slate-400 mb-5">Select a mode to launch this fishing arcade game in your browser.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button onclick="closePlayModal(); openAuthModal('login')" class="btn-gold-shimmer text-bgDeep font-bold py-2.5 rounded-xl text-sm">
+            Login to Play
+          </button>
+          <button onclick="launchDemoMode()" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-emerald-300 font-bold py-2.5 rounded-xl text-sm transition">
+            Demo Mode
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-300">
+    <div id="toastMsg" class="bg-bgElevated/95 border border-gold/50 text-white text-xs sm:text-sm font-medium px-5 py-2.5 rounded-full shadow-2xl whitespace-nowrap">
+      Notification
+    </div>
+  </div>
+
+  <script>
+    // Complete list of 20 fishing games with custom theme gradients & icon motifs
+    const GAMES = [
+      { id: 1, title: "Bombing Fishing", provider: "JILI", gradient: "from-sky-700 via-blue-800 to-indigo-950", accent: "#fbbf24", icon: "bomb", badge: "HOT" },
+      { id: 2, title: "Jackpot Fishing", provider: "JILI", gradient: "from-amber-600 via-orange-700 to-rose-950", accent: "#fde047", icon: "crown", badge: "JACKPOT" },
+      { id: 3, title: "Mega Fishing", provider: "JILI", gradient: "from-cyan-700 via-teal-800 to-slate-950", accent: "#22d3ee", icon: "fish", badge: "POPULAR" },
+      { id: 4, title: "Happy Fishing", provider: "JILI", gradient: "from-emerald-600 via-teal-700 to-cyan-950", accent: "#a3e635", icon: "bubbles", badge: "" },
+      { id: 5, title: "All-star Fishing", provider: "JILI", gradient: "from-purple-700 via-indigo-800 to-slate-950", accent: "#f472b6", icon: "star", badge: "TOP" },
+      { id: 6, title: "Jackpot Fishing 2", provider: "JILI", gradient: "from-yellow-600 via-amber-800 to-stone-950", accent: "#fef08a", icon: "crown", badge: "NEW" },
+      { id: 7, title: "FORTUNE ZOMBIE", provider: "JILI", gradient: "from-lime-700 via-emerald-900 to-zinc-950", accent: "#84cc16", icon: "skull", badge: "HOT" },
+      { id: 8, title: "JINGLE KING JACKPOT", provider: "JILI", gradient: "from-red-700 via-rose-900 to-slate-950", accent: "#fbbf24", icon: "gift", badge: "JACKPOT" },
+      { id: 9, title: "Fortune King Jackpot", provider: "JILI", gradient: "from-orange-600 via-red-800 to-neutral-950", accent: "#fcd34d", icon: "crown", badge: "" },
+      { id: 10, title: "SEAFOOD PARADISE 3", provider: "TITO", gradient: "from-blue-600 via-cyan-800 to-indigo-950", accent: "#38bdf8", icon: "shell", badge: "NEW" },
+      { id: 11, title: "Ocean King Jackpot", provider: "JILI", gradient: "from-indigo-700 via-blue-900 to-slate-950", accent: "#f5b014", icon: "trident", badge: "JACKPOT" },
+      { id: 12, title: "SeaFoodParadise2", provider: "TITO", gradient: "from-teal-600 via-blue-800 to-slate-950", accent: "#2dd4bf", icon: "fish", badge: "" },
+      { id: 13, title: "BIRD'S PARADISE", provider: "SPG", gradient: "from-sky-600 via-emerald-700 to-slate-950", accent: "#fde047", icon: "wing", badge: "" },
+      { id: 14, title: "INSECT DOCTOR", provider: "SPG", gradient: "from-fuchsia-700 via-purple-900 to-slate-950", accent: "#c084fc", icon: "spark", badge: "" },
+      { id: 15, title: "SHARK DANCE", provider: "TITO", gradient: "from-slate-700 via-blue-900 to-black", accent: "#38bdf8", icon: "shark", badge: "HOT" },
+      { id: 16, title: "SPACE WAR", provider: "SPG", gradient: "from-violet-700 via-indigo-950 to-black", accent: "#a78bfa", icon: "rocket", badge: "NEW" },
+      { id: 17, title: "SEAFOOD PARADISE IV PLUS+2", provider: "TITO", gradient: "from-cyan-600 via-blue-800 to-purple-950", accent: "#67e8f9", icon: "shell", badge: "PLUS+2" },
+      { id: 18, title: "PHOENIX WORLD", provider: "SPG", gradient: "from-red-600 via-orange-800 to-amber-950", accent: "#fb923c", icon: "flame", badge: "HOT" },
+      { id: 19, title: "Dinosaur Tycoon II", provider: "JILI", gradient: "from-amber-700 via-emerald-900 to-stone-950", accent: "#facc15", icon: "trex", badge: "TOP" },
+      { id: 20, title: "Boom Legend", provider: "JILI", gradient: "from-rose-700 via-purple-900 to-slate-950", accent: "#fbbf24", icon: "bomb", badge: "" }
+    ];
+
+    const PROVIDER_STYLES = {
+      JILI: "bg-gold/90 text-bgDeep",
+      TITO: "bg-cyan-400/90 text-bgDeep",
+      SPG: "bg-emerald-400/90 text-bgDeep"
+    };
+
+    const ITEMS_PER_PAGE = 10;
+    let state = {
+      provider: "All",
+      search: "",
+      page: 1
+    };
+
+    // Custom SVG artwork generator (no broken external images!)
+    function getArtworkSVG(game) {
+      const motifs = {
+        bomb: `<circle cx="100" cy="68" r="24" fill="${game.accent}" fill-opacity="0.22"/><circle cx="100" cy="68" r="16" fill="#0f172a" stroke="${game.accent}" stroke-width="3"/><path d="M108 52 L116 40" stroke="${game.accent}" stroke-width="3" stroke-linecap="round"/><circle cx="118" cy="36" r="5" fill="#fff"/>`,
+        crown: `<path d="M68 82 L74 52 L90 66 L100 44 L110 66 L126 52 L132 82 Z" fill="${game.accent}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`,
+        fish: `<ellipse cx="96" cy="66" rx="28" ry="18" fill="${game.accent}" fill-opacity="0.85"/><path d="M122 66 L142 50 L142 82 Z" fill="${game.accent}"/><circle cx="82" cy="62" r="3.5" fill="#0b0e14"/>`,
+        bubbles: `<circle cx="84" cy="70" r="16" fill="none" stroke="${game.accent}" stroke-width="3"/><circle cx="112" cy="54" r="11" fill="${game.accent}" fill-opacity="0.35" stroke="#fff" stroke-width="2"/><circle cx="118" cy="80" r="7" fill="none" stroke="#fff" stroke-width="2"/>`,
+        star: `<polygon points="100,40 109,59 130,62 115,76 118,96 100,86 82,96 85,76 70,62 91,59" fill="${game.accent}" stroke="#fff" stroke-width="2"/>`,
+        skull: `<circle cx="100" cy="64" r="20" fill="${game.accent}" fill-opacity="0.85"/><circle cx="92" cy="62" r="4.5" fill="#0b0e14"/><circle cx="108" cy="62" r="4.5" fill="#0b0e14"/><rect x="90" y="78" width="20" height="10" rx="3" fill="${game.accent}" fill-opacity="0.85"/>`,
+        gift: `<rect x="76" y="56" width="48" height="34" rx="4" fill="${game.accent}"/><rect x="96" y="56" width="8" height="34" fill="#fff"/><rect x="76" y="68" width="48" height="6" fill="#fff"/>`,
+        shell: `<path d="M64 84 C64 46, 136 46, 136 84 Z" fill="${game.accent}" fill-opacity="0.85"/><path d="M100 48 L100 84 M82 54 L94 84 M118 54 L106 84" stroke="#0b0e14" stroke-width="2.5"/>`,
+        trident: `<path d="M100 38 L100 92 M80 50 L80 62 C80 72 120 72 120 62 L120 50" fill="none" stroke="${game.accent}" stroke-width="4.5" stroke-linecap="round"/><polygon points="100,32 94,44 106,44" fill="${game.accent}"/>`,
+        wing: `<path d="M62 72 Q90 36 138 56 Q112 72 104 92 Q86 78 62 72 Z" fill="${game.accent}" fill-opacity="0.9"/>`,
+        spark: `<path d="M100 34 L106 58 L130 64 L106 70 L100 94 L94 70 L70 64 L94 58 Z" fill="${game.accent}"/>`,
+        shark: `<path d="M58 82 L94 82 Q108 42 132 42 Q122 68 142 82 Z" fill="${game.accent}" fill-opacity="0.9"/>`,
+        rocket: `<path d="M100 34 Q120 54 114 82 L86 82 Q80 54 100 34 Z" fill="${game.accent}"/><circle cx="100" cy="60" r="6" fill="#0b0e14"/><path d="M90 82 L100 96 L110 82 Z" fill="#f97316"/>`,
+        flame: `<path d="M100 36 Q128 60 112 86 Q100 96 88 86 Q72 60 100 36 Z" fill="${game.accent}"/><path d="M100 54 Q112 68 104 82 Q100 86 96 82 Q88 68 100 54 Z" fill="#fff" fill-opacity="0.7"/>`,
+        trex: `<path d="M72 86 L92 48 L126 48 L126 62 L108 62 L104 86 Z" fill="${game.accent}" fill-opacity="0.9"/><circle cx="114" cy="54" r="2.5" fill="#0b0e14"/>`
+      };
+
+      const shape = motifs[game.icon] || motifs.fish;
+      return `
+        <svg viewBox="0 0 200 130" class="w-full h-full object-cover artwork-zoom" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <radialGradient id="glow-${game.id}" cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stop-color="${game.accent}" stop-opacity="0.45"/>
+              <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="100" cy="62" r="62" fill="url(#glow-${game.id})"/>
+          <circle cx="28" cy="24" r="5" fill="#fff" fill-opacity="0.18"/>
+          <circle cx="172" cy="98" r="9" fill="#fff" fill-opacity="0.12"/>
+          <circle cx="164" cy="30" r="3" fill="${game.accent}" fill-opacity="0.6"/>
+          <path d="M0 108 Q50 96 100 108 T200 108 L200 130 L0 130 Z" fill="#000" fill-opacity="0.25"/>
+          ${shape}
+        </svg>
+      `;
+    }
+
+    function getFilteredGames() {
+      const q = state.search.trim().toLowerCase();
+      return GAMES.filter(g => {
+        const matchProvider = state.provider === "All" || g.provider === state.provider;
+        const matchQuery = !q || g.title.toLowerCase().includes(q) || g.provider.toLowerCase().includes(q);
+        return matchProvider && matchQuery;
+      });
+    }
+
+    function renderGames() {
+      const filtered = getFilteredGames();
+      const total = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(total / ITEMS_PER_PAGE));
+      if (state.page > totalPages) state.page = totalPages;
+
+      const startIdx = (state.page - 1) * ITEMS_PER_PAGE;
+      const pageItems = filtered.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+
+      const grid = document.getElementById("gameGrid");
+      const empty = document.getElementById("emptyState");
+      const countEl = document.getElementById("resultsCount");
+
+      if (total === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        countEl.textContent = "Showing 0 games";
+        renderPagination(0);
+        return;
+      }
+
+      empty.classList.add("hidden");
+      const endIdx = Math.min(startIdx + pageItems.length, total);
+      countEl.textContent = `Showing ${startIdx + 1}–${endIdx} of ${total} game${total === 1 ? "" : "s"}`;
+
+      grid.innerHTML = pageItems.map(game => `
+        <article onclick="openPlayModal(${game.id})" class="game-card group relative bg-bgCard border border-white/10 rounded-2xl overflow-hidden cursor-pointer flex flex-col">
+          <!-- Artwork Banner -->
+          <div class="relative aspect-[4/3] w-full bg-gradient-to-br ${game.gradient} overflow-hidden">
+            ${getArtworkSVG(game)}
+
+            <!-- Provider Badge -->
+            <span class="absolute top-2.5 left-2.5 ${PROVIDER_STYLES[game.provider] || 'bg-gold text-bgDeep'} text-[10px] font-black px-2 py-0.5 rounded-md shadow uppercase tracking-wider">
+              ${game.provider}
+            </span>
+
+            ${game.badge ? `
+              <span class="absolute top-2.5 right-2.5 bg-black/60 backdrop-blur-sm border border-white/20 text-white text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">
+                ${game.badge}
+              </span>
+            ` : ""}
+
+            <!-- Hover / Tap Overlay -->
+            <div class="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center p-3">
+              <span class="btn-gold-shimmer text-bgDeep font-extrabold text-xs sm:text-sm px-4 py-2 rounded-full shadow-lg transform scale-90 group-hover:scale-100 transition-transform">
+                Play Now!
+              </span>
+            </div>
+          </div>
+
+          <!-- Card Footer -->
+          <div class="p-3 flex items-center justify-between gap-2 bg-bgCard">
+            <h3 class="text-xs sm:text-sm font-bold text-white truncate group-hover:text-goldBright transition">${game.title}</h3>
+            <span class="text-[10px] font-semibold text-slate-400 shrink-0">${game.provider}</span>
+          </div>
+        </article>
+      `).join("");
+
+      renderPagination(totalPages);
+    }
+
+    function renderPagination(totalPages) {
+      const wrap = document.getElementById("paginationWrap");
+      if (totalPages <= 1) {
+        wrap.innerHTML = "";
+        return;
+      }
+
+      const prevDisabled = state.page === 1;
+      const nextDisabled = state.page === totalPages;
+
+      let html = `
+        <button onclick="changePage(${state.page - 1})" ${prevDisabled ? "disabled" : ""} class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-white/10 transition ${prevDisabled ? "text-slate-600 bg-bgCard cursor-not-allowed" : "text-slate-200 bg-bgElevated hover:border-gold/50 hover:text-goldBright"}">
+          ← Prev
+        </button>
+      `;
+
+      for (let i = 1; i <= totalPages; i++) {
+        const active = i === state.page;
+        html += `
+          <button onclick="changePage(${i})" class="w-10 h-10 rounded-xl text-sm font-bold transition ${active ? "bg-gold text-bgDeep shadow-gold-glow" : "bg-bgElevated text-slate-300 border border-white/10 hover:border-gold/50 hover:text-white"}">
+            ${i}
+          </button>
+        `;
+      }
+
+      html += `
+        <button onclick="changePage(${state.page + 1})" ${nextDisabled ? "disabled" : ""} class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-white/10 transition ${nextDisabled ? "text-slate-600 bg-bgCard cursor-not-allowed" : "text-slate-200 bg-bgElevated hover:border-gold/50 hover:text-goldBright"}">
+          Next →
+        </button>
+      `;
+
+      wrap.innerHTML = html;
+    }
+
+    function changePage(newPage) {
+      const totalPages = Math.max(1, Math.ceil(getFilteredGames().length / ITEMS_PER_PAGE));
+      if (newPage < 1 || newPage > totalPages) return;
+      state.page = newPage;
+      renderGames();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function resetFilters() {
+      state.provider = "All";
+      state.search = "";
+      state.page = 1;
+      document.getElementById("searchInput").value = "";
+      document.getElementById("clearSearchBtn").classList.add("hidden");
+      updateProviderButtons();
+      renderGames();
+    }
+
+    function updateProviderButtons() {
+      document.querySelectorAll(".provider-btn").forEach(btn => {
+        const isActive = btn.dataset.provider === state.provider;
+        btn.className = isActive
+          ? "provider-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap bg-gold text-bgDeep shadow-gold-glow"
+          : "provider-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-bgElevated text-slate-300 hover:text-white hover:bg-white/10 border border-white/5";
+      });
+    }
+
+    // Event Listeners
+    document.getElementById("closeBannerBtn").addEventListener("click", () => {
+      document.getElementById("appBanner").classList.add("hidden");
+    });
+
+    document.querySelectorAll(".provider-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.provider = btn.dataset.provider;
+        state.page = 1;
+        updateProviderButtons();
+        renderGames();
+      });
+    });
+
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+    searchInput.addEventListener("input", (e) => {
+      state.search = e.target.value;
+      state.page = 1;
+      clearSearchBtn.classList.toggle("hidden", !state.search);
+      renderGames();
+    });
+    clearSearchBtn.addEventListener("click", () => {
+      state.search = "";
+      state.page = 1;
+      searchInput.value = "";
+      clearSearchBtn.classList.add("hidden");
+      renderGames();
+    });
+
+    // Mobile Drawer
+    const mobileDrawer = document.getElementById("mobileDrawer");
+    document.getElementById("mobileMenuBtn").addEventListener("click", () => mobileDrawer.classList.remove("hidden"));
+    document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+    document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
+    function closeDrawer() {
+      mobileDrawer.classList.add("hidden");
+    }
+
+    // Auth Modal
+    const authModal = document.getElementById("authModal");
+    let authMode = "login";
+    function openAuthModal(mode = "login") {
+      switchAuthTab(mode);
+      authModal.classList.remove("hidden");
+      authModal.classList.add("flex");
+    }
+    function closeAuthModal() {
+      authModal.classList.add("hidden");
+      authModal.classList.remove("flex");
+    }
+    function switchAuthTab(mode) {
+      authMode = mode;
+      const isReg = mode === "register";
+      document.getElementById("tabLogin").className = !isReg
+        ? "px-4 py-1.5 rounded-lg text-sm font-bold bg-gold text-bgDeep transition"
+        : "px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition";
+      document.getElementById("tabRegister").className = isReg
+        ? "px-4 py-1.5 rounded-lg text-sm font-bold bg-gold text-bgDeep transition"
+        : "px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition";
+      document.getElementById("registerPhoneWrap").classList.toggle("hidden", !isReg);
+      document.getElementById("authSubmitBtn").textContent = isReg ? "Create Account" : "Login Now";
+    }
+    document.getElementById("authForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      closeAuthModal();
+      openToast(authMode === "register" ? "Account registered (UI demo)" : "Logged in successfully (UI demo)");
+    });
+
+    // Play Modal
+    const playModal = document.getElementById("playModal");
+    let activeGameTitle = "";
+    function openPlayModal(id) {
+      const game = GAMES.find(g => g.id === id);
+      if (!game) return;
+      activeGameTitle = game.title;
+      const artEl = document.getElementById("playModalArt");
+      artEl.className = `h-48 w-full relative overflow-hidden bg-gradient-to-br ${game.gradient}`;
+      artEl.innerHTML = getArtworkSVG(game);
+      document.getElementById("playModalProvider").textContent = game.provider;
+      document.getElementById("playModalTitle").textContent = game.title;
+      playModal.classList.remove("hidden");
+      playModal.classList.add("flex");
+    }
+    function closePlayModal() {
+      playModal.classList.add("hidden");
+      playModal.classList.remove("flex");
+    }
+    function launchDemoMode() {
+      closePlayModal();
+      openToast(`Launching ${activeGameTitle} in Demo Mode...`);
+    }
+
+    // Live Chat Widget
+    function toggleChatWidget(forceOpen) {
+      const widget = document.getElementById("chatWidget");
+      if (typeof forceOpen === "boolean") {
+        widget.classList.toggle("hidden", !forceOpen);
+      } else {
+        widget.classList.toggle("hidden");
+      }
+    }
+    document.getElementById("chatForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const box = document.getElementById("chatMessages");
+      const userBubble = document.createElement("div");
+      userBubble.className = "bg-emerald-500/20 border border-emerald-500/40 rounded-xl rounded-tr-sm p-2.5 text-white ml-auto max-w-[85%]";
+      userBubble.textContent = text;
+      box.appendChild(userBubble);
+      input.value = "";
+      box.scrollTop = box.scrollHeight;
+
+      setTimeout(() => {
+        const reply = document.createElement("div");
+        reply.className = "bg-bgElevated border border-white/5 rounded-xl rounded-tl-sm p-2.5 text-slate-200 max-w-[85%]";
+        reply.textContent = "Thanks for reaching out! An agent will be with you shortly. (UI demo)";
+        box.appendChild(reply);
+        box.scrollTop = box.scrollHeight;
+      }, 600);
+    });
+
+    // Toast notification
+    let toastTimer;
+    function openToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastMsg").textContent = msg;
+      toast.classList.remove("opacity-0", "pointer-events-none");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "pointer-events-none");
+      }, 2600);
+    }
+
+    // Initialize
+    renderGames();
+  </script>
+</body>
+</html>
